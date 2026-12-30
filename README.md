@@ -19,11 +19,18 @@ streamed replies on your phone.
 
 ## Build the APK
 
-Run the build agent script. It installs a private JDK 17, Gradle 8.14.9, and
-Android SDK platform 36 when needed, then builds the debug APK:
+Run the build agent script. It works on Linux, macOS, and Windows (Git Bash or
+MSYS2). It downloads the matching JDK 17, Android command line tools, Gradle
+8.14.9, and Android SDK platform 36 when needed, then builds the debug APK:
 
 ```bash
 bash scripts/build-android.sh
+```
+
+On Windows you can also run it from PowerShell or CMD:
+
+```powershell
+"C:\Program Files\Git\bin\bash.exe" scripts/build-android.sh
 ```
 
 The APK is written to:
