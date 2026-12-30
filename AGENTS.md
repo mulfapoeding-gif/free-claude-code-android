@@ -10,15 +10,41 @@ debug APK of the Free Claude Code Android client with **Android SDK 36**.
 - Output file: `app/build/outputs/apk/debug/app-debug.apk`
 - Language: Java 17, plain Android framework (no AndroidX, no third-party libraries)
 
+## Supported systems
+
+The helper script runs on:
+
+- Linux (x64 or arm64)
+- macOS (x64 or Apple Silicon arm64)
+- Windows (x64 or arm64) in Git Bash or MSYS2. WSL counts as Linux.
+  On Windows arm64 the script uses the x64 JDK and tools, which Windows runs
+  under emulation.
+
+The script detects the OS and CPU, then downloads the matching JDK 17
+(Temurin), Android command line tools, and Gradle 8.14.9 into
+`$HOME/.cache/fcc-android` when they are missing. On Windows the cache is in
+the user profile folder, for example `C:\Users\<name>\.cache\fcc-android`.
+You can change the folder with `FCC_TOOLCHAIN_DIR`.
+
+Needs `bash` and `curl`. To unpack zip files the script uses the first tool it
+finds: `unzip`, `tar`, `python3`, or PowerShell on Windows.
+
 ## Fast path (one command)
 
-Run the helper script. It downloads a private JDK 17, Gradle 8.14.9, and Android
-SDK command line tools into `$HOME/.cache/fcc-android` when they are missing,
-installs platform 36, and builds the APK:
+Run the helper script. It installs platform 36 and builds the APK:
 
-```bash
-bash scripts/build-android.sh
-```
+- Linux / macOS:
+  ```bash
+  bash scripts/build-android.sh
+  ```
+- Windows (Git Bash or MSYS2):
+  ```bash
+  bash scripts/build-android.sh
+  ```
+  Or from PowerShell or CMD:
+  ```powershell
+  "C:\Program Files\Git\bin\bash.exe" scripts/build-android.sh
+  ```
 
 On success the last line prints the APK path. Check that the file exists and is
 not empty:
@@ -30,27 +56,40 @@ ls -l app/build/outputs/apk/debug/app-debug.apk
 ## Manual build (if the script fails)
 
 1. Install JDK 17 and set `JAVA_HOME`.
-2. Install Android SDK command line tools and set `ANDROID_HOME`.
+2. Install Android SDK command line tools for your OS and set `ANDROID_HOME`.
 3. Accept licenses and install SDK 36 packages:
-   ```bash
-   yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-   "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-     "platforms;android-36" "build-tools;36.0.0" "platform-tools"
-   ```
+   - Linux / macOS:
+     ```bash
+     yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+     "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+       "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+     ```
+   - Windows (Git Bash or MSYS2):
+     ```bash
+     yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" --licenses
+     "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" \
+       "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+     ```
 4. Install Gradle 8.13 or newer (8.14.9 is tested) and build:
-   ```bash
-   gradle :app:assembleDebug
-   ```
+   - Linux / macOS: `gradle :app:assembleDebug`
+   - Windows (Git Bash or MSYS2): `gradle.bat :app:assembleDebug`
 
 Android Gradle Plugin is 8.13.2. A JDK 17 or newer is required.
 
 ## Required SDK check
 
 After a build, confirm the APK targets SDK 36. The Android build tools ship
-`aapt2`:
+`aapt2` (`aapt2.exe` on Windows):
 
 ```bash
 "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging \
+  app/build/outputs/apk/debug/app-debug.apk | grep -E "package:|sdkVersion|targetSdkVersion"
+```
+
+On Windows Git Bash, use `aapt2.exe`:
+
+```bash
+"$ANDROID_HOME/build-tools/36.0.0/aapt2.exe" dump badging \
   app/build/outputs/apk/debug/app-debug.apk | grep -E "package:|sdkVersion|targetSdkVersion"
 ```
 
@@ -85,7 +124,7 @@ app/                         Android app module (Java, plain framework views)
   src/main/java/com/mulfapoeding/fcc/ChatMessage.java
   src/main/res/layout/activity_main.xml
   src/main/res/values/*.xml
-scripts/build-android.sh     Toolchain bootstrap + debug APK build
+scripts/build-android.sh     Toolchain bootstrap + debug APK build (Linux, macOS, Windows)
 ```
 
 ## Rules
@@ -98,12 +137,14 @@ scripts/build-android.sh     Toolchain bootstrap + debug APK build
 - Do not change the FCC wire protocol. It is the Anthropic Messages API:
   `x-api-key` / `Authorization: Bearer`, `anthropic-version: 2023-06-01`,
   body `{model, max_tokens, stream, messages:[{role, content}]}`.
+- Keep `scripts/build-android.sh` working on Linux, macOS, and Windows
+  (Git Bash / MSYS2). Test any script change with `bash -n` at minimum.
 - If a build fails, read the Gradle error, fix the cause, and run the same
   command again. Do not hide errors or skip checks.
 
 ## Definition of done
 
-- `bash scripts/build-android.sh` exits with code 0.
+- `bash scripts/build-android.sh` exits with code 0 on the host system.
 - `app/build/outputs/apk/debug/app-debug.apk` exists.
 - `aapt2 dump badging` shows `targetSdkVersion:'36'`.
 - Report the APK path. Say clearly if the app was not run on a device or emulator.
